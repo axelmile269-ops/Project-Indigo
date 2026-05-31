@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Within the Gods — Chapter One</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════
+   ROOT & RESET
+═══════════════════════════ */
+:root {
+  --bg:       #05040C;
+  --page-l:   #0A0818;
+  --page-r:   #070612;
+  --text:     #C2BDD8;
+  --text-dim: #5A566E;
+  --bright:   #E4E0F4;
+  --indigo:   #7C3AED;
+  --indigo-s: #9D6BF5;
+  --i-glow:   rgba(124,58,237,0.2);
+  --gold:     #C8A458;
+  --star:     #D0DCFF;
+  --spine-c:  #020108;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+  width:100%;height:100%;
+  overflow:hidden;
+  background:var(--bg);
+  font-family:'Cormorant Garamond',Georgia,serif;
+  color:var(--text);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+/* ═══════════════════════════
+   LAYOUT SHELL
+═══════════════════════════ */
+.shell{
+  display:flex;flex-direction:column;
+  width:100vw;height:100vh;
+  overflow:hidden;
+}
+
+/* TOP BAR */
+.topbar{
+  flex-shrink:0;
+  height:44px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  background:rgba(5,4,12,0.95);
+  border-bottom:1px solid rgba(124,58,237,0.2);
+  z-index:50;
+}
+.topbar-title{
+  font-family:'Cinzel',serif;
+  font-size:11px;letter-spacing:0.3em;
+  color:var(--indigo-s);text-transform:uppercase;
+}
+.topbar-ch{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:0.15em;
+  color:var(--text-dim);
+}
+
+/* BOOK AREA */
+.book-area{
+  flex:1;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+  overflow:hidden;
+  padding:12px;
+}
+
+/* SPREAD CONTAINER */
+.spread{
+  display:none;
+  width:100%;height:100%;
+  max-width:1100px;
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 20px 80px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.03);
+  position:relative;
+}
+.spread.active{display:flex;}
+
+/* PAGE LEFT */
+.page-l{
+  flex:1;
+  background:var(--page-l);
+  overflow:hidden;
+  position:relative;
+}
+/* PAGE RIGHT */
+.page-r{
+  flex:1;
+  background:var(--page-r);
+  overflow:hidden;
+  position:relative;
+  border-left:3px solid var(--spine-c);
+  box-shadow:inset 4px 0 12px rgba(0,0,0,0.5);
+}
+/* FULL PAGE (single) */
+.page-full{
+  width:100%;height:100%;
+  background:var(--page-l);
+  overflow:hidden;
+}
+
+/* SPINE LINE */
+.spread::after{
+  content:'';
+  position:absolute;
+  top:0;bottom:0;
+  left:50%;
+  width:4px;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,
+    rgba(0,0,0,0.8),
+    rgba(0,0,0,0.95) 40%,
+    rgba(0,0,0,0.95) 60%,
+    rgba(0,0,0,0.8));
+  pointer-events:none;
+  z-index:10;
+}
+/* No spine on full-page spreads */
+.spread.no-spine::after{display:none;}
+
+/* TRANSITION */
+.spread{
+  transition:opacity 0.35s ease, transform 0.35s ease;
+}
+.spread.slide-out-left{
+  opacity:0;transform:translateX(-40px);
+}
+.spread.slide-out-right{
+  opacity:0;transform:translateX(40px);
+}
+.spread.slide-in-right{
+  animation:inRight 0.4s ease both;
+}
+.spread.slide-in-left{
+  animation:inLeft 0.4s ease both;
+}
+@keyframes inRight{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+@keyframes inLeft{from{opacity:0;transform:translateX(-40px);}to{opacity:1;transform:translateX(0);}}
+
+/* BOTTOM BAR */
+.botbar{
+  flex-shrink:0;
+  height:52px;
+  display:flex;align-items:center;justify-content:center;
+  gap:24px;
+  background:rgba(5,4,12,0.95);
+  border-top:1px solid rgba(124,58,237,0.2);
+}
+.nav-btn{
+  width:36px;height:36px;
+  background:none;
+  border:1px solid rgba(124,58,237,0.3);
+  border-radius:3px;
+  color:var(--text);
+  font-size:18px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.nav-btn:hover{
+  border-color:var(--indigo);
+  color:var(--indigo-s);
+  background:var(--i-glow);
+}
+.nav-btn:disabled{opacity:0.2;cursor:default;}
+.pg-counter{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:0.2em;
+  color:var(--text-dim);
+  min-width:60px;text-align:center;
+}
+
+/* PROGRESS */
+.progress{
+  position:absolute;top:0;left:0;right:0;
+  height:2px;background:transparent;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--indigo),var(--indigo-s));
+  box-shadow:0 0 6px var(--indigo);
+  transition:width 0.4s ease;
+}
+
+/* ═══════════════════════════
+   TEXT PAGE CONTENT
+═══════════════════════════ */
+.txt-wrap{
+  width:100%;height:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:clamp(20px,5%,48px) clamp(18px,6%,52px);
+  scrollbar-width:thin;
+  scrollbar-color:rgba(124,58,237,0.2) transparent;
+}
+.txt-wrap::-webkit-scrollbar{width:2px;}
+.txt-wrap::-webkit-scrollbar-thumb{background:rgba(124,58,237,0.2);}
+
+.pg-num{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.3em;
+  color:var(--text-dim);
+  text-align:center;
+  margin-bottom:clamp(16px,4%,32px);
+  opacity:0.5;
+}
+
+.prose p{
+  font-size:clamp(14px,2.2vw,17px);
+  line-height:1.95;
+  font-weight:300;
+  color:var(--text);
+  margin-bottom:clamp(12px,2.5%,20px);
+}
+.prose p.drop::first-letter{
+  font-family:'Cinzel',serif;
+  font-size:clamp(48px,8vw,64px);
+  font-weight:600;
+  float:left;
+  line-height:0.72;
+  margin-right:6px;
+  margin-top:8px;
+  color:var(--indigo-s);
+}
+.prose em{color:var(--bright);font-style:italic;}
+.prose .q{color:var(--text-dim);font-style:italic;}
+.prose .apex{color:var(--star);font-style:italic;}
+.prose .iv{
+  color:var(--indigo-s);font-style:italic;
+  animation:glow-pulse 2.5s ease-in-out infinite;
+  text-shadow:0 0 12px rgba(124,58,237,0.4);
+}
+@keyframes glow-pulse{
+  0%,100%{opacity:0.8;text-shadow:0 0 8px rgba(124,58,237,0.3);}
+  50%{opacity:1;text-shadow:0 0 18px rgba(124,58,237,0.6);}
+}
+
+.rule{
+  display:flex;align-items:center;gap:8px;
+  margin:clamp(16px,3%,28px) 0;
+}
+.rule::before,.rule::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(124,58,237,0.25));
+}
+.rule::after{background:linear-gradient(90deg,rgba(124,58,237,0.25),transparent);}
+.rule span{
+  width:4px;height:4px;border-radius:50%;
+  background:var(--indigo-s);
+  box-shadow:0 0 6px var(--indigo);
+}
+
+/* ═══════════════════════════
+   ILLUSTRATION PAGE CONTENT
+═══════════════════════════ */
+.illus-wrap{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  padding:clamp(16px,4%,32px);
+}
+.illus-tag{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.35em;
+  color:var(--indigo-s);text-transform:uppercase;
+  margin-bottom:6px;
+}
+.illus-sub{
+  font-family:'Space Mono',monospace;
+  font-size:8px;letter-spacing:0.2em;
+  color:var(--text-dim);text-transform:uppercase;
+  margin-bottom:12px;
+}
+.illus-canvas{
+  flex:1;
+  border:1px dashed rgba(124,58,237,0.2);
+  border-radius:2px;
+  background:rgba(124,58,237,0.025);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:10px;
+  position:relative;
+  overflow:hidden;
+  min-height:100px;
+}
+.illus-canvas::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 40%,
+    rgba(124,58,237,0.06) 0%, transparent 65%);
+}
+.ic-glyph{font-size:24px;opacity:0.12;}
+.ic-label{
+  font-family:'Space Mono',monospace;
+  font-size:8px;letter-spacing:0.2em;
+  color:var(--text-dim);text-transform:uppercase;
+  text-align:center;opacity:0.5;
+}
+.illus-caption{
+  margin-top:10px;
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(12px,1.8vw,15px);
+  font-style:italic;
+  color:var(--text-dim);
+  line-height:1.65;
+  border-left:2px solid rgba(124,58,237,0.25);
+  padding-left:10px;
+}
+.illus-caption strong{
+  color:var(--indigo-s);
+  font-style:normal;font-weight:600;
+}
+
+/* ═══════════════════════════
+   SPECIAL PAGES
+═══════════════════════════ */
+
+/* COVER */
+.cover-page{
+  width:100%;height:100%;
+  background:linear-gradient(145deg,#07050F 0%,#120A24 50%,#07050F 100%);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:32px 24px;
+  gap:0;
+}
+.c-series{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.45em;
+  color:var(--indigo-s);text-transform:uppercase;
+  margin-bottom:28px;opacity:0.8;
+}
+.c-vein{
+  width:1px;height:50px;margin:0 auto 22px;
+  background:linear-gradient(to bottom,transparent,var(--indigo),var(--indigo-s));
+  box-shadow:0 0 10px var(--indigo);
+  animation:glow-pulse 3s ease-in-out infinite;
+}
+.c-title{
+  font-family:'Cinzel',serif;
+  text-transform:uppercase;
+  color:var(--bright);
+  line-height:1.0;
+  letter-spacing:0.1em;
+  margin-bottom:20px;
+}
+.c-t1{font-size:clamp(22px,5vw,38px);display:block;}
+.c-t2{font-size:clamp(12px,2.5vw,18px);color:var(--text-dim);letter-spacing:0.4em;display:block;margin:6px 0;}
+.c-t3{font-size:clamp(22px,5vw,38px);color:var(--gold);display:block;}
+.c-rule{
+  width:60px;height:1px;margin:20px auto;
+  background:linear-gradient(90deg,transparent,rgba(200,164,88,0.4),transparent);
+}
+.c-sub{
+  font-size:clamp(12px,1.8vw,15px);
+  font-style:italic;color:var(--text-dim);
+  letter-spacing:0.08em;margin-bottom:28px;
+}
+.c-brand{
+  margin-top:auto;
+  font-family:'Space Mono',monospace;
+  font-size:8px;letter-spacing:0.3em;
+  color:var(--text-dim);opacity:0.3;text-transform:uppercase;
+}
+
+/* CHAPTER HEAD */
+.chhead-page{
+  width:100%;height:100%;
+  background:var(--page-r);
+  display:flex;align-items:center;
+  padding:clamp(24px,6%,56px) clamp(20px,7%,60px);
+}
+.chhead-inner{display:flex;flex-direction:column;gap:0;}
+.ch-label{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.4em;
+  color:var(--indigo-s);text-transform:uppercase;
+  margin-bottom:16px;
+}
+.ch-num{
+  font-family:'Cinzel',serif;
+  font-size:clamp(42px,10vw,72px);
+  font-weight:400;line-height:1;
+  color:var(--bright);margin-bottom:4px;
+}
+.ch-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(13px,2.5vw,20px);
+  font-style:italic;font-weight:300;
+  color:var(--text-dim);
+  line-height:1.3;margin-bottom:24px;
+  max-width:260px;
+}
+.ch-rule{
+  width:36px;height:2px;
+  background:var(--indigo);
+  box-shadow:0 0 8px var(--indigo);
+  margin-bottom:20px;
+}
+.ch-hook{
+  font-size:clamp(12px,1.8vw,15px);
+  font-style:italic;color:var(--text-dim);
+  line-height:1.85;max-width:280px;
+}
+
+/* END PAGE */
+.end-page{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;padding:32px 24px;
+  background:var(--page-r);
+}
+.end-label{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.4em;
+  color:var(--text-dim);text-transform:uppercase;
+  margin-bottom:16px;
+}
+.end-ch-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(14px,2.5vw,20px);
+  font-style:italic;font-weight:300;
+  color:var(--bright);margin-bottom:28px;
+}
+.end-dots{
+  display:flex;align-items:center;gap:10px;
+  justify-content:center;margin-bottom:28px;
+}
+.end-line{
+  width:60px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--indigo));
+}
+.end-line.r{background:linear-gradient(90deg,var(--indigo),transparent);}
+.end-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--indigo-s);
+  box-shadow:0 0 10px var(--indigo);
+  animation:glow-pulse 2.5s ease-in-out infinite;
+}
+.end-next-label{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.3em;
+  color:var(--text-dim);text-transform:uppercase;
+  margin-bottom:8px;
+}
+.end-next-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(13px,2vw,17px);
+  font-style:italic;color:var(--indigo-s);
+  margin-bottom:32px;
+}
+.end-brand{
+  font-family:'Space Mono',monospace;
+  font-size:8px;letter-spacing:0.3em;
+  color:var(--text-dim);opacity:0.3;
+  text-transform:uppercase;margin-top:auto;
+}
+
+/* ═══════════════════════════
+   MOBILE: single page
+═══════════════════════════ */
+@media(max-width:720px){
+  .spread.active{
+    /* Show only left or right based on data attr */
+  }
+  .page-l,.page-r{
+    flex:unset;
+    width:100%;height:100%;
+  }
+  .spread::after{display:none;}
+  /* JS handles which side to show on mobile */
+}
+
+/* HINT */
+.swipe-hint{
+  position:fixed;bottom:64px;left:50%;transform:translateX(-50%);
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.2em;
+  color:var(--text-dim);text-transform:uppercase;
+  animation:hint-anim 4s ease 0.5s both;
+  pointer-events:none;z-index:99;
+}
+@keyframes hint-anim{
+  0%{opacity:0;}15%{opacity:1;}80%{opacity:1;}100%{opacity:0;}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-title">Within the Gods</div>
+    <div class="topbar-ch" id="chLabel">Ch. 01 · The Sound of Tectonic Plates</div>
+  </header>
+
+  <!-- BOOK AREA -->
+  <div class="book-area" id="bookArea">
+    <div class="progress"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+
+    <!-- ════ SPREAD 0: COVER + BLANK ════ -->
+    <div class="spread no-spine" id="s0">
+      <div class="page-full">
+        <div class="cover-page">
+          <div class="c-series">Project Indigo · Volume One</div>
+          <div class="c-vein"></div>
+          <h1 class="c-title">
+            <span class="c-t1">Within</span>
+            <span class="c-t2">the</span>
+            <span class="c-t3">Gods</span>
+          </h1>
+          <div class="c-rule"></div>
+          <div class="c-sub">An Illustrated Novel</div>
+          <div class="c-brand">Fazzbunny Entertainment</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 1: CHAPTER HEAD (left) + ILLUSTRATION SPLASH (right) ════ -->
+    <div class="spread" id="s1">
+      <div class="page-l">
+        <div class="chhead-page">
+          <div class="chhead-inner">
+            <div class="ch-label">Chapter One</div>
+            <div class="ch-num">I.</div>
+            <div class="ch-name">The Sound of Tectonic Plates</div>
+            <div class="ch-rule"></div>
+            <p class="ch-hook">A boy watching his father become something else.<br><br>A world too busy cheering to notice.</p>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="illus-wrap">
+          <div class="illus-tag">Illustration Beat #1</div>
+          <div class="illus-sub">Opening Splash</div>
+          <div class="illus-canvas">
+            <div class="ic-glyph">✦</div>
+            <div class="ic-label">Full Page Art<br>By Artist</div>
+          </div>
+          <div class="illus-caption">
+            A collapsing highway overpass. Forty-three cars suspended in mid-air by <strong>STARLIGHT-WHITE</strong> gravity fields. <strong>APEX</strong> descends in his navy-blue suit, silver trim, hands spread wide. The crowd below cheers. He smiles at the cameras. His eyes are warm. <em>Almost.</em>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 2: TEXT (left) + TEXT (right) ════ -->
+    <div class="spread no-spine" id="s2">
+      <div class="page-l">
+        <div class="txt-wrap">
+          <div class="pg-num">— 1 —</div>
+          <div class="prose">
+            <p class="drop">The world had a habit of holding its breath whenever Apex moved.</p>
+            <p>Leo had seen it a thousand times — the way people stopped mid-stride on sidewalks, craned their necks at phone screens, pointed at the sky. Not from fear. From <em>relief.</em> From that specific, deep-exhale feeling of <em>he's here, it's fine, he's got it.</em></p>
+            <p>His dad had that effect on people.</p>
+          </div>
+          <div class="rule"><span></span></div>
+          <div class="prose">
+            <p>The timestamp on the live stream read 8:47 AM. Leo had been in AP Chemistry for eleven minutes.</p>
+            <p><span class="q">"Voss."</span> Mr. Harlan didn't look up from his gradebook. <span class="q">"Put it away."</span></p>
+            <p>Leo pocketed his phone. Around him the class settled back, the moment gone. Someone in the back row whispered <em>did you see that? he stopped forty cars.</em> Someone else said <em>my dad says Apex hasn't slept in three weeks.</em></p>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="txt-wrap">
+          <div class="pg-num">— 2 —</div>
+          <div class="prose">
+            <p>Leo stared at his desk. He didn't know why that last part stuck the way it did. Three weeks without sleep. He'd been watching his dad at home for months and it had never occurred to him to call it that. He'd called it other things. Working late. Monitoring. <em>Listening.</em></p>
+            <p><span class="q">Dad, why are you standing in the kitchen at 3AM?</span></p>
+            <p><span class="q">Go back to bed, Leo. I'm just listening to the building settle.</span></p>
+            <p>The exam landed face-down in front of him. He flipped it over and picked up his pencil.</p>
+          </div>
+          <div class="rule"><span></span></div>
+          <div class="prose">
+            <p>The first seventeen minutes passed normally. Proton configurations. Electron shells. Covalent bonds and the specific way certain atoms wanted nothing more than to merge with something — to stop being so <em>unstable.</em></p>
+            <p>Leo worked through it on muscle memory, and then he felt it.</p>
+            <p>Not pain. Not exactly. More like — a <em>note.</em> A single low vibration sitting somewhere behind his sternum. Too deep to be his heartbeat. It pulsed once. Twice. Then went quiet, and Leo thought <em>stress, just exam stress,</em> and returned to question fourteen.</p>
+            <p>Then question fourteen's ink started to smoke.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 3: TEXT (left) + ILLUSTRATION (right) ════ -->
+    <div class="spread" id="s3">
+      <div class="page-l">
+        <div class="txt-wrap">
+          <div class="pg-num">— 3 —</div>
+          <div class="prose">
+            <p>The letters weren't burning — the paper wasn't hot — but thin dark wisps were rising from wherever his eyes landed on the text. Like his gaze had a temperature. Like he was slowly erasing the world by looking at it.</p>
+            <p>His pencil snapped.</p>
+            <p>He hadn't squeezed it. He hadn't moved. It just broke clean in his grip, both halves dropping to the desk with a sound that seemed, impossibly, too loud —</p>
+            <p>And then everything got <em>loud.</em></p>
+          </div>
+          <div class="rule"><span></span></div>
+          <div class="prose">
+            <p>The heartbeats hit him first. Not his own. <em>All</em> of them. Every pulse in the room — twenty-three students, one teacher — arriving in his skull simultaneously. He could hear the difference between them. The sprinter's rhythm of the guy three rows over who definitely hadn't studied. The slow medicated beat of the girl by the window.</p>
+            <p>Twenty-three heartbeats. Getting louder.</p>
+            <p>He gripped the desk's edge. The fluorescent lights shifted — not the color but the <em>frequency.</em> A drone he'd never registered before, sitting at the exact pitch of a dentist's drill inside both ears. Then the distant highway. Then deeper, longer —</p>
+            <p><em>The building settling.</em></p>
+            <p>That was what his dad had said.</p>
+            <p>Leo stood up. His legs made the decision. He was already moving for the door, one hand pressed flat against his head. He made it to the hallway. Then the bathroom.</p>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="illus-wrap">
+          <div class="illus-tag">Illustration Beat #2</div>
+          <div class="illus-sub">Half-Page Panel</div>
+          <div class="illus-canvas">
+            <div class="ic-glyph">✦</div>
+            <div class="ic-label">Art Placement<br>By Artist</div>
+          </div>
+          <div class="illus-caption">
+            Close on Leo's hands flat on the exam desk. The snapped pencil — both halves. And rising from his fingertips: thin curls of <strong>NEON-INDIGO</strong> smoke. Dark blue-purple. Like a bruise catching light. A single vein along his inner wrist, pulsing faintly. <em>Small. Quiet. Alive.</em>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 4: ILLUSTRATION (left) + TEXT (right) ════ -->
+    <div class="spread" id="s4">
+      <div class="page-l">
+        <div class="illus-wrap">
+          <div class="illus-tag">Illustration Beat #3</div>
+          <div class="illus-sub">Close Panel</div>
+          <div class="illus-canvas">
+            <div class="ic-glyph">✦</div>
+            <div class="ic-label">Art Placement<br>By Artist</div>
+          </div>
+          <div class="illus-caption">
+            Leo's face in the bathroom mirror. He looks like a normal 17-year-old. Except — running from just below his left temple, following the line of his jaw — a single thin vein. Pulsing. Glowing <strong>NEON-INDIGO.</strong> His expression: still. Controlled. <em>Terrified underneath.</em>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="txt-wrap">
+          <div class="pg-num">— 4 —</div>
+          <div class="prose">
+            <p>The fluorescents in the third-floor bathroom were older. Two tubes dead. What remained was sickly yellow. Leo ran both taps cold and put his face under them. The sound dialed down — not gone, never entirely gone now, he somehow already knew that — but manageable.</p>
+            <p>He straightened up. Looked at himself in the mirror. He looked fine. Normal. Dark circles, but that was just stress, that was just —</p>
+            <p>Then he saw the vein.</p>
+            <p>It pulsed once. Synchronized with his heartbeat. Leo pressed two fingers against his jaw. Normal temperature. Normal skin. But underneath it something moved in the rhythm of his blood, and the color it pushed through that vein was the color of deep space, and it was somehow beautiful, and it terrified him below the level of language entirely.</p>
+            <p>He thought about his dad's eyes. The faint swirl at the edges lately. Like slow clouds of cold light. His dad had always had dark blue eyes — Leo's same color. But lately they looked less like eyes and more like windows into somewhere else.</p>
+            <p>Leo pulled his hand away. The vein faded. Just like that — dimmed, disappeared, skin returning to normal.</p>
+            <p>He walked back to class. Finished the exam left-handed.</p>
+            <p>B minus. Didn't care.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 5: TEXT (left) + TEXT (right) — Dinner warmth ════ -->
+    <div class="spread no-spine" id="s5">
+      <div class="page-l">
+        <div class="txt-wrap">
+          <div class="pg-num">— 5 —</div>
+          <div class="prose">
+            <p>The smell hit him before he opened the door.</p>
+            <p>Chicken and sun-dried tomato, slightly overcooked, filling the whole apartment like a warm hand on his shoulder. Leo stopped in the doorway.</p>
+            <p><span class="q">"Before you say anything,"</span> his dad called from the kitchen, <span class="q">"I know."</span></p>
+            <p><span class="q">"You burnt the tomatoes again."</span></p>
+            <p><span class="q">"I caramelized them."</span> His dad appeared holding a wooden spoon like a conductor's baton. Wearing a grey sweater and an expression of complete, unearned confidence. <span class="q">"There's a difference. Sit down, B-minus."</span></p>
+            <p><span class="q">"How do you even know that?"</span></p>
+            <p><span class="q">"I know everything. Sit."</span></p>
+          </div>
+          <div class="rule"><span></span></div>
+          <div class="prose">
+            <p><em>The pasta thing</em> had been their ritual since Leo was twelve — a recipe Leo's mom had written on an index card. His dad made it badly every time. Neither of them had ever once suggested he stop.</p>
+            <p>Leo sat. His dad served it with a completely unnecessary chef's kiss.</p>
+            <p><span class="q">"Your grandfather failed chemistry three times,"</span> his dad said. <span class="q">"I'm choosing to see this as genetic improvement."</span></p>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="txt-wrap">
+          <div class="pg-num">— 6 —</div>
+          <div class="prose">
+            <p>Leo laughed. Hadn't planned to. It came out anyway, and his dad smiled back — that specific smile that had nothing to do with cameras or press junkets or the Pantheon's public image. The one that was just for here, just for this kitchen, just for Leo.</p>
+            <p>For a moment, everything was completely normal.</p>
+          </div>
+          <div class="rule"><span></span></div>
+          <div class="prose">
+            <p>Then his dad reached over to the pot still sitting on the burner — still steaming, still hot — and fished out a noodle to taste test.</p>
+            <p>With his bare hand. Into the water. No hesitation. No flinch. He chewed thoughtfully. <span class="q">"Two more minutes,"</span> he said, and sat back down.</p>
+            <p>Leo hadn't moved. He looked at his dad's hand. The skin was completely unbothered. No redness. No reaction at all. Like he'd reached into a bowl of room-temperature water. Like the laws of heat simply hadn't applied to him.</p>
+            <p><span class="q">"You okay?"</span> his dad asked.</p>
+            <p><span class="q">"Fine,"</span> Leo said. <span class="q">"Yeah."</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 6: ILLUSTRATION SPLASH (left) + TEXT (right) ════ -->
+    <div class="spread" id="s6">
+      <div class="page-l">
+        <div class="illus-wrap">
+          <div class="illus-tag">Illustration Beat #4</div>
+          <div class="illus-sub">Full Splash Page</div>
+          <div class="illus-canvas" style="flex:1.4;">
+            <div class="ic-glyph">✦</div>
+            <div class="ic-label">Full Page Art<br>By Artist</div>
+          </div>
+          <div class="illus-caption">
+            The kitchen. Warm-lit. Real home — dishes on the rack, calendar on the fridge, muddy sneakers by the door. <strong>APEX</strong> in a grey sweater. Dinner on the table. He is mid-laugh at something Leo said. But the chair beneath him — <strong>two-inch gap.</strong> Floating. His eyes swirl with <strong>cold white stars.</strong> <em>He has no idea.</em>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="txt-wrap">
+          <div class="pg-num">— 7 —</div>
+          <div class="prose">
+            <p>They ate. His dad talked about the morning — the overpass, the forty-three cars, the specific physics of it. He asked about the track trials. About Leo's lab partner. He asked if Leo was sleeping enough, which Leo answered with <em>yes,</em> and his dad answered with a look that said <em>I know you're lying but okay.</em></p>
+            <p>Leo was halfway through his second plate when he noticed the chair.</p>
+            <p>The gap beneath it. Two inches. His dad's feet weren't touching the floor. Not dramatically — no glow, no energy. He was just hovering, slightly. Like the laws of gravity had quietly renegotiated their terms with this particular man and forgot to mention it to him.</p>
+            <p>Leo looked at his dad's eyes.</p>
+            <p>The kitchen light caught them wrong. Behind the dark blue — behind the color they shared — something moved. Slow. Patient. Cold. Like clouds of white light turning in a space much larger than a human skull should contain.</p>
+            <p>Stars. His dad had <em>stars</em> in his eyes.</p>
+            <p>The drift came next. That pause Leo had been cataloguing for months without naming it. His dad's eyes moved to somewhere past the walls. Past the city. Past the sky.</p>
+            <p>Four seconds. Five.</p>
+            <p>Then back. Blinking. Smiling.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 7: TEXT (left) + ILLUSTRATION FINAL (right) ════ -->
+    <div class="spread" id="s7">
+      <div class="page-l">
+        <div class="txt-wrap">
+          <div class="pg-num">— 8 —</div>
+          <div class="prose">
+            <p><span class="apex">"Did you feel that?"</span></p>
+            <p>Leo's hands went flat on the table. <span class="q">"Feel what?"</span></p>
+            <p><span class="apex">"The plates. The tectonic plates under the city. They've been shifting all day — just a few millimeters — but when they move they make a sound."</span> Stars moved slowly in his eyes. Peacefully. <span class="apex">"Like breathing. Like the whole planet is just breathing. It's actually beautiful."</span></p>
+            <p>Leo looked at his father.</p>
+            <p>The man who had just put his bare hand into boiling water and felt nothing. Who was floating two inches off his chair. Who could hear the earth's crust shifting beneath a city of millions. Who had stars where his eyes used to be.</p>
+            <p>The man who had made him laugh ten minutes ago. Who still made the pasta thing badly from a handwritten index card. Who had come home early because he knew Leo had exams.</p>
+            <p><span class="q">"Yeah,"</span> Leo said. <span class="q">"Beautiful."</span></p>
+            <p>He finished his dinner. Washed his plate. Said goodnight. Went upstairs, closed his bedroom door, sat on the edge of his bed, and pressed both hands flat against his thighs and stared at them in the lamplight until the trembling stopped.</p>
+            <p>On his left wrist, the vein pulsed once.</p>
+            <p><span class="iv">Neon-indigo.</span></p>
+            <p>Then went dark.</p>
+          </div>
+        </div>
+      </div>
+      <div class="page-r">
+        <div class="illus-wrap">
+          <div class="illus-tag">Illustration Beat #5</div>
+          <div class="illus-sub">Final Closing Panel</div>
+          <div class="illus-canvas" style="flex:1.3;">
+            <div class="ic-glyph">✦</div>
+            <div class="ic-label">Art Placement<br>By Artist</div>
+          </div>
+          <div class="illus-caption">
+            Leo's hands on his thighs. In the lamplight — the vein on his wrist, mid-pulse. <strong>NEON-INDIGO.</strong> Small. Quiet. And in the background, out of focus: through the doorway — the warm kitchen light. <em>His dad. Still at the table. Still floating. Still listening.</em>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SPREAD 8: END PAGE ════ -->
+    <div class="spread no-spine" id="s8">
+      <div class="page-full">
+        <div class="end-page">
+          <div class="end-label">End of Chapter One</div>
+          <div class="end-ch-title">— The Sound of Tectonic Plates —</div>
+          <div class="end-dots">
+            <div class="end-line"></div>
+            <div class="end-dot"></div>
+            <div class="end-line r"></div>
+          </div>
+          <div class="end-next-label">Coming Next</div>
+          <div class="end-next-title">Chapter Two: The White Star in the Mirror</div>
+          <div class="end-dots">
+            <div class="end-line"></div>
+            <div class="end-dot"></div>
+            <div class="end-line r"></div>
+          </div>
+          <div class="end-brand">Fazzbunny Entertainment · Within the Gods · Vol. I</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /book-area -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="botbar">
+    <button class="nav-btn" id="prevBtn" disabled>&#8249;</button>
+    <div class="pg-counter" id="pgCounter">1 / 9</div>
+    <button class="nav-btn" id="nextBtn">&#8250;</button>
+  </nav>
+
+</div><!-- /shell -->
+
+<div class="swipe-hint" id="swipeHint">Swipe left or right to turn pages</div>
+
+<script>
+(function(){
+  const SPREADS = 9;
+  const ids = Array.from({length:SPREADS},(_,i)=>'s'+i);
+  let cur = 0;
+  let busy = false;
+
+  const spreads = ids.map(id=>document.getElementById(id));
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const pgCounter = document.getElementById('pgCounter');
+  const progFill = document.getElementById('progFill');
+
+  function show(idx, dir){
+    if(busy||idx<0||idx>=SPREADS) return;
+    busy=true;
+    const old = spreads[cur];
+    const nxt = spreads[idx];
+
+    // animate out
+    if(old){
+      old.classList.add(dir>0?'slide-out-left':'slide-out-right');
+      setTimeout(()=>{
+        old.classList.remove('active','slide-out-left','slide-out-right');
+      },320);
+    }
+
+    // animate in
+    setTimeout(()=>{
+      nxt.classList.add('active', dir>0?'slide-in-right':'slide-in-left');
+      setTimeout(()=>nxt.classList.remove('slide-in-right','slide-in-left'),420);
+      cur=idx;
+      update();
+      setTimeout(()=>busy=false,440);
+    },dir===0?0:300);
+  }
+
+  function update(){
+    pgCounter.textContent=(cur+1)+' / '+SPREADS;
+    progFill.style.width=((cur/(SPREADS-1))*100)+'%';
+    prevBtn.disabled=(cur===0);
+    nextBtn.disabled=(cur===SPREADS-1);
+  }
+
+  // init
+  spreads[0].classList.add('active');
+  update();
+
+  prevBtn.addEventListener('click',()=>show(cur-1,-1));
+  nextBtn.addEventListener('click',()=>show(cur+1,1));
+
+  // keyboard
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown') show(cur+1,1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp') show(cur-1,-1);
+  });
+
+  // touch swipe
+  let tx=0,ty=0;
+  document.addEventListener('touchstart',e=>{
+    tx=e.touches[0].clientX;
+    ty=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx;
+    const dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>45){
+      if(dx<0) show(cur+1,1);
+      else show(cur-1,-1);
+    }
+  },{passive:true});
+})();
+</script>
+</body>
+</html>
